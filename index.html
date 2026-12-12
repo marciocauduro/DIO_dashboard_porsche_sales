@@ -1,0 +1,1549 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Porsche Brasil | Analytics & Intelligence de Vendas</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Google Fonts: Inter & Plus Jakarta Sans (Estética técnica Porsche Next) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- Chart.js para visualizações interativas -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <!-- SheetJS (XLSX) para permitir importação direta do arquivo Excel caso desejado -->
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        display: ['Plus Jakarta Sans', 'Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        porsche: {
+                            black: '#0E0E12',
+                            dark: '#19191F',
+                            red: '#D5001C',
+                            redHover: '#B00017',
+                            grayLight: '#F4F5F6',
+                            grayBorder: '#E3E4E6',
+                            grayText: '#626669',
+                            silver: '#A8ACB0'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Ajustes finos de estética Porsche Official */
+        body {
+            background-color: #F4F5F6;
+            color: #0E0E12;
+            -webkit-font-smoothing: antialiased;
+        }
+        
+        /* Scrollbar minimalista */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #F4F5F6;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #C4C7CA;
+            border-radius: 3px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #0E0E12;
+        }
+
+        /* Estilo customizado para selects */
+        select {
+            background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='%230E0E12' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='M6 8l4 4 4-4'/%3e%3c/svg%3e");
+            background-position: right 0.65rem center;
+            background-repeat: no-repeat;
+            background-size: 1.25em 1.25em;
+            padding-right: 2.25rem;
+            -webkit-appearance: none;
+            -moz-appearance: none;
+            appearance: none;
+        }
+
+        .porsche-card {
+            background: #FFFFFF;
+            border: 1px solid #E3E4E6;
+            transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        .porsche-card:hover {
+            border-color: #0E0E12;
+            box-shadow: 0 12px 24px -10px rgba(14, 14, 18, 0.08);
+        }
+
+        .porsche-wordmark {
+            letter-spacing: 0.24em;
+            font-weight: 800;
+        }
+        @media (min-width: 640px) {
+            .porsche-wordmark {
+                letter-spacing: 0.32em;
+            }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col overflow-x-hidden">
+
+    <!-- Header Oficial Estilo Porsche Brasil -->
+    <header class="bg-porsche-black text-white sticky top-0 z-40 border-b border-white/10">
+        <div class="max-w-[1600px] mx-auto px-3 sm:px-6 lg:px-8 h-14 sm:h-20 flex items-center justify-between gap-2">
+            <!-- Esquerda: Menu / Contexto -->
+            <div class="flex items-center space-x-2 sm:space-x-3 min-w-0">
+                <span class="inline-block w-1 sm:w-1.5 h-5 sm:h-6 bg-porsche-red rounded-sm shrink-0"></span>
+                <div class="truncate">
+                    <span class="text-[9px] sm:text-[10px] uppercase tracking-[0.18em] sm:tracking-[0.2em] text-porsche-silver block font-semibold truncate">Porsche Brasil</span>
+                    <span class="text-[11px] sm:text-sm font-medium text-white/90 truncate block">Sales Intelligence</span>
+                </div>
+            </div>
+
+            <!-- Centro: Wordmark PORSCHE -->
+            <div class="text-center shrink-0">
+                <h1 class="font-display text-base sm:text-2xl porsche-wordmark uppercase text-white select-none">
+                    PORSCHE
+                </h1>
+            </div>
+
+            <!-- Direita: Upload de Planilha & Status -->
+            <div class="flex items-center space-x-2 sm:space-x-3 shrink-0">
+                <label for="excelUpload" title="Importar planilha .XLSX" class="cursor-pointer inline-flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-4 py-2 rounded-md bg-white/10 hover:bg-porsche-red text-white text-xs font-semibold tracking-wider uppercase transition-colors border border-white/15">
+                    <i data-lucide="upload-cloud" class="w-4 h-4"></i>
+                    <span class="hidden sm:inline">Carregar .XLSX</span>
+                </label>
+                <input type="file" id="excelUpload" accept=".xlsx,.xls,.csv" class="hidden" />
+            </div>
+        </div>
+    </header>
+
+    <!-- Hero Banner Compacto com Estética Automotiva -->
+    <section class="bg-porsche-dark text-white relative overflow-hidden border-b border-porsche-grayBorder">
+        <div class="absolute inset-0 opacity-20 bg-[radial-gradient(#ffffff_1px,transparent_1px)] [background-size:20px_20px]"></div>
+        <div class="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-8 relative z-10 flex flex-col md:flex-row md:items-end justify-between gap-4">
+            <div>
+                <div class="inline-flex items-center gap-2 px-2.5 py-1 rounded bg-porsche-red/20 border border-porsche-red/40 text-porsche-red text-[10px] sm:text-[11px] font-bold uppercase tracking-widest mb-2">
+                    <span class="w-1.5 h-1.5 rounded-full bg-porsche-red animate-pulse"></span>
+                    Performance Comercial & Rede
+                </div>
+                <h2 class="font-display text-xl sm:text-3xl font-bold tracking-tight text-white">
+                    Panorama Executivo de Vendas
+                </h2>
+                <p class="text-xs sm:text-sm text-porsche-silver mt-1 max-w-2xl">
+                    Análise detalhada de volume, ticket médio por unidade federativa, mix de modelos por praça e eficiência de fechamento da rede Porsche Brasil.
+                </p>
+            </div>
+            <div class="flex items-center gap-2.5 text-[11px] sm:text-xs text-porsche-silver bg-white/5 px-3 sm:px-4 py-2 sm:py-2.5 rounded-lg border border-white/10 self-start md:self-auto max-w-full">
+                <i data-lucide="database" class="w-4 h-4 text-porsche-red shrink-0"></i>
+                <span class="truncate">Base ativa: <strong id="datasetSourceLabel" class="text-white">Aba "limpa" — 100 Registros</strong></span>
+            </div>
+        </div>
+    </section>
+
+    <!-- Painel de Filtros Dinâmicos (Retrátil no Mobile, Fixo no Desktop) -->
+    <section class="bg-white border-b border-porsche-grayBorder shadow-sm md:sticky md:top-20 z-30">
+        <div class="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 py-3 sm:py-4">
+            <div class="flex items-center justify-between gap-2">
+                <button type="button" id="toggleFiltersMobileBtn" class="flex items-center gap-2 text-left py-1 md:cursor-default">
+                    <i data-lucide="sliders-horizontal" class="w-4 h-4 text-porsche-red shrink-0"></i>
+                    <span class="text-xs font-bold uppercase tracking-wider text-porsche-black">Filtros de Segmentação</span>
+                    <span id="activeFilterCount" class="hidden px-2 py-0.5 text-[10px] font-bold bg-porsche-black text-white rounded-full">0 ativos</span>
+                    <i id="toggleFiltersChevron" data-lucide="chevron-down" class="w-4 h-4 text-porsche-grayText md:hidden transition-transform duration-200"></i>
+                </button>
+                <button id="resetFiltersBtn" class="inline-flex items-center gap-1.5 text-xs font-semibold text-porsche-grayText hover:text-porsche-red transition-colors py-1 px-2 rounded">
+                    <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+                    <span>Limpar</span>
+                </button>
+            </div>
+
+            <!-- Grid Responsivo com os 7 Filtros (Oculto por padrão em smartphones até tocar em Filtros) -->
+            <div id="filtersGridContainer" class="hidden md:grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-3 mt-3 pt-3 border-t border-porsche-grayBorder md:border-none md:pt-0">
+                <!-- 1. Modelo do Carro -->
+                <div>
+                    <label for="filterModelo" class="block text-[10px] font-bold uppercase tracking-wider text-porsche-grayText mb-1">Modelo do Carro</label>
+                    <select id="filterModelo" class="w-full text-xs font-medium bg-porsche-grayLight border border-porsche-grayBorder rounded-md px-3 py-2.5 sm:py-2 text-porsche-black focus:outline-none focus:border-porsche-black transition-colors">
+                        <option value="ALL">Todos os Modelos</option>
+                    </select>
+                </div>
+
+                <!-- 2. Ano de Fabricação -->
+                <div>
+                    <label for="filterAno" class="block text-[10px] font-bold uppercase tracking-wider text-porsche-grayText mb-1">Ano Fabricação</label>
+                    <select id="filterAno" class="w-full text-xs font-medium bg-porsche-grayLight border border-porsche-grayBorder rounded-md px-3 py-2.5 sm:py-2 text-porsche-black focus:outline-none focus:border-porsche-black transition-colors">
+                        <option value="ALL">Todos os Anos</option>
+                    </select>
+                </div>
+
+                <!-- 3. Estado da Venda -->
+                <div>
+                    <label for="filterEstado" class="block text-[10px] font-bold uppercase tracking-wider text-porsche-grayText mb-1">Estado (UF)</label>
+                    <select id="filterEstado" class="w-full text-xs font-medium bg-porsche-grayLight border border-porsche-grayBorder rounded-md px-3 py-2.5 sm:py-2 text-porsche-black focus:outline-none focus:border-porsche-black transition-colors">
+                        <option value="ALL">Todos os Estados</option>
+                    </select>
+                </div>
+
+                <!-- 4. Cidade da Venda -->
+                <div>
+                    <label for="filterCidade" class="block text-[10px] font-bold uppercase tracking-wider text-porsche-grayText mb-1">Cidade da Venda</label>
+                    <select id="filterCidade" class="w-full text-xs font-medium bg-porsche-grayLight border border-porsche-grayBorder rounded-md px-3 py-2.5 sm:py-2 text-porsche-black focus:outline-none focus:border-porsche-black transition-colors">
+                        <option value="ALL">Todas as Cidades</option>
+                    </select>
+                </div>
+
+                <!-- 5. Meio de Pagamento -->
+                <div>
+                    <label for="filterPagamento" class="block text-[10px] font-bold uppercase tracking-wider text-porsche-grayText mb-1">Meio de Pagamento</label>
+                    <select id="filterPagamento" class="w-full text-xs font-medium bg-porsche-grayLight border border-porsche-grayBorder rounded-md px-3 py-2.5 sm:py-2 text-porsche-black focus:outline-none focus:border-porsche-black transition-colors">
+                        <option value="ALL">Todos os Meios</option>
+                    </select>
+                </div>
+
+                <!-- 6. Vendedor -->
+                <div>
+                    <label for="filterVendedor" class="block text-[10px] font-bold uppercase tracking-wider text-porsche-grayText mb-1">Consultor / Vendedor</label>
+                    <select id="filterVendedor" class="w-full text-xs font-medium bg-porsche-grayLight border border-porsche-grayBorder rounded-md px-3 py-2.5 sm:py-2 text-porsche-black focus:outline-none focus:border-porsche-black transition-colors">
+                        <option value="ALL">Todos os Vendedores</option>
+                    </select>
+                </div>
+
+                <!-- 7. Status do Pedido -->
+                <div>
+                    <label for="filterStatus" class="block text-[10px] font-bold uppercase tracking-wider text-porsche-grayText mb-1">Status do Pedido</label>
+                    <select id="filterStatus" class="w-full text-xs font-medium bg-porsche-grayLight border border-porsche-grayBorder rounded-md px-3 py-2.5 sm:py-2 text-porsche-black focus:outline-none focus:border-porsche-black transition-colors">
+                        <option value="ALL">Todos os Status</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Conteúdo Principal -->
+    <main class="flex-grow max-w-[1600px] w-full mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-8 space-y-6 sm:space-y-8">
+
+        <!-- KPIs Totalizadores Visuais -->
+        <section aria-label="Indicadores Principais">
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 sm:gap-4">
+                <!-- KPI 1: Faturamento Total -->
+                <div class="porsche-card rounded-lg p-4 sm:p-5 relative overflow-hidden">
+                    <div class="absolute top-0 left-0 w-1 h-full bg-porsche-red"></div>
+                    <div class="flex items-center justify-between">
+                        <span class="text-[11px] font-bold uppercase tracking-wider text-porsche-grayText">Receita Total</span>
+                        <div class="w-8 h-8 rounded-md bg-porsche-grayLight flex items-center justify-center text-porsche-black shrink-0">
+                            <i data-lucide="banknote" class="w-4 h-4"></i>
+                        </div>
+                    </div>
+                    <div class="mt-2.5 sm:mt-3">
+                        <p id="kpiReceita" class="font-display text-xl sm:text-2xl font-extrabold text-porsche-black tracking-tight">R$ 0</p>
+                        <p id="kpiReceitaSub" class="text-xs text-porsche-grayText mt-1">Volume financeiro filtrado</p>
+                    </div>
+                </div>
+
+                <!-- KPI 2: Unidades Vendidas -->
+                <div class="porsche-card rounded-lg p-4 sm:p-5">
+                    <div class="flex items-center justify-between">
+                        <span class="text-[11px] font-bold uppercase tracking-wider text-porsche-grayText">Unidades (Pedidos)</span>
+                        <div class="w-8 h-8 rounded-md bg-porsche-grayLight flex items-center justify-center text-porsche-black shrink-0">
+                            <i data-lucide="car-front" class="w-4 h-4"></i>
+                        </div>
+                    </div>
+                    <div class="mt-2.5 sm:mt-3">
+                        <p id="kpiUnidades" class="font-display text-xl sm:text-2xl font-extrabold text-porsche-black tracking-tight">0</p>
+                        <p id="kpiUnidadesSub" class="text-xs text-porsche-grayText mt-1">Veículos na seleção</p>
+                    </div>
+                </div>
+
+                <!-- KPI 3: Ticket Médio Geral -->
+                <div class="porsche-card rounded-lg p-4 sm:p-5">
+                    <div class="flex items-center justify-between">
+                        <span class="text-[11px] font-bold uppercase tracking-wider text-porsche-grayText">Ticket Médio Geral</span>
+                        <div class="w-8 h-8 rounded-md bg-porsche-grayLight flex items-center justify-center text-porsche-black shrink-0">
+                            <i data-lucide="trending-up" class="w-4 h-4"></i>
+                        </div>
+                    </div>
+                    <div class="mt-2.5 sm:mt-3">
+                        <p id="kpiTicketMedio" class="font-display text-xl sm:text-2xl font-extrabold text-porsche-black tracking-tight">R$ 0</p>
+                        <p class="text-xs text-porsche-grayText mt-1">Preço médio por veículo</p>
+                    </div>
+                </div>
+
+                <!-- KPI 4: Estado Líder em Volume -->
+                <div class="porsche-card rounded-lg p-4 sm:p-5 bg-porsche-black text-white border-porsche-black">
+                    <div class="flex items-center justify-between">
+                        <span class="text-[11px] font-bold uppercase tracking-wider text-porsche-silver">Estado Líder (Volume)</span>
+                        <div class="w-8 h-8 rounded-md bg-white/10 flex items-center justify-center text-porsche-red shrink-0">
+                            <i data-lucide="map-pin" class="w-4 h-4"></i>
+                        </div>
+                    </div>
+                    <div class="mt-2.5 sm:mt-3">
+                        <p id="kpiEstadoLider" class="font-display text-xl sm:text-2xl font-extrabold text-white tracking-tight truncate">-</p>
+                        <p id="kpiEstadoLiderSub" class="text-xs text-porsche-silver mt-1">0 carros vendidos</p>
+                    </div>
+                </div>
+
+                <!-- KPI 5: Modelo Best-Seller -->
+                <div class="porsche-card rounded-lg p-4 sm:p-5 sm:col-span-2 lg:col-span-1">
+                    <div class="flex items-center justify-between">
+                        <span class="text-[11px] font-bold uppercase tracking-wider text-porsche-grayText">Modelo Mais Vendido</span>
+                        <div class="w-8 h-8 rounded-md bg-porsche-red/10 flex items-center justify-center text-porsche-red shrink-0">
+                            <i data-lucide="award" class="w-4 h-4"></i>
+                        </div>
+                    </div>
+                    <div class="mt-2.5 sm:mt-3">
+                        <p id="kpiModeloLider" class="font-display text-lg sm:text-xl font-extrabold text-porsche-black tracking-tight truncate">-</p>
+                        <p id="kpiModeloLiderSub" class="text-xs text-porsche-grayText mt-1">0% do share filtrado</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Bloco de Respostas Executivas Diretas às 3 Perguntas-Chave -->
+        <section aria-label="Insights Executivos" class="porsche-card rounded-lg p-4 sm:p-6">
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mt-5">
+                <!-- Pergunta 1 -->
+                <div class="bg-porsche-grayLight/70 rounded-lg p-4 border border-porsche-grayBorder">
+                    <div class="flex items-center gap-2 text-porsche-black font-bold text-xs uppercase tracking-wider mb-2">
+                        <span class="w-5 h-5 rounded-full bg-porsche-black text-white flex items-center justify-center text-[10px]">1</span>
+                        Em quais estados se vendem mais carros?
+                    </div>
+                    <div id="insightEstadosVolume" class="text-sm text-porsche-dark space-y-2 mt-3">
+                        <!-- Preenchido via JS -->
+                    </div>
+                </div>
+
+                <!-- Pergunta 2 -->
+                <div class="bg-porsche-grayLight/70 rounded-lg p-4 border border-porsche-grayBorder">
+                    <div class="flex items-center gap-2 text-porsche-black font-bold text-xs uppercase tracking-wider mb-2">
+                        <span class="w-5 h-5 rounded-full bg-porsche-black text-white flex items-center justify-center text-[10px]">2</span>
+                        Qual o preço médio das vendas de cada Estado?
+                    </div>
+                    <div id="insightEstadosPrecoMedio" class="text-sm text-porsche-dark space-y-2 mt-3">
+                        <!-- Preenchido via JS -->
+                    </div>
+                </div>
+
+                <!-- Pergunta 3 -->
+                <div class="bg-porsche-grayLight/70 rounded-lg p-4 border border-porsche-grayBorder">
+                    <div class="flex items-center gap-2 text-porsche-black font-bold text-xs uppercase tracking-wider mb-2">
+                        <span class="w-5 h-5 rounded-full bg-porsche-red text-white flex items-center justify-center text-[10px]">3</span>
+                        Qual o carro mais vendido por Estado & Cidade?
+                    </div>
+                    <div id="insightCarroMaisVendidoLocal" class="text-sm text-porsche-dark space-y-2 mt-3">
+                        <!-- Preenchido via JS -->
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Linha 1 de Gráficos: Volume por Estado & Preço Médio por Estado -->
+        <section class="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
+            <!-- Gráfico 1: Volume de Carros Vendidos por Estado -->
+            <div class="porsche-card rounded-lg p-4 sm:p-6 flex flex-col min-w-0">
+                <div class="flex items-start justify-between gap-2 mb-4">
+                    <div>
+                        <span class="text-[10px] font-bold uppercase tracking-widest text-porsche-red">Pergunta 1 • Geografia</span>
+                        <h3 class="font-display text-base sm:text-lg font-bold text-porsche-black">Carros Vendidos por Estado (UF)</h3>
+                        <p class="text-xs text-porsche-grayText">Ranking de unidades comercializadas por estado</p>
+                    </div>
+                    <span class="px-2.5 py-1 rounded bg-porsche-grayLight text-[11px] font-semibold text-porsche-black shrink-0">Unidades</span>
+                </div>
+                <div class="relative h-64 sm:h-72 w-full flex-grow">
+                    <canvas id="chartVolumeEstado"></canvas>
+                </div>
+            </div>
+
+            <!-- Gráfico 2: Preço Médio das Vendas por Estado -->
+            <div class="porsche-card rounded-lg p-4 sm:p-6 flex flex-col min-w-0">
+                <div class="flex items-start justify-between gap-2 mb-4">
+                    <div>
+                        <span class="text-[10px] font-bold uppercase tracking-widest text-porsche-red">Pergunta 2 • Ticket Médio</span>
+                        <h3 class="font-display text-base sm:text-lg font-bold text-porsche-black">Preço Médio por Estado (R$)</h3>
+                        <p class="text-xs text-porsche-grayText">Valor médio praticado em cada unidade federativa</p>
+                    </div>
+                    <span class="px-2.5 py-1 rounded bg-porsche-grayLight text-[11px] font-semibold text-porsche-black shrink-0">BRL (R$)</span>
+                </div>
+                <div class="relative h-64 sm:h-72 w-full flex-grow">
+                    <canvas id="chartPrecoMedioEstado"></canvas>
+                </div>
+            </div>
+        </section>
+
+        <!-- Matriz Detalhada: Carro Mais Vendido por Estado e por Cidade (Pergunta 3) -->
+        <section class="porsche-card rounded-lg p-4 sm:p-6">
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-porsche-grayBorder">
+                <div>
+                    <span class="text-[10px] font-bold uppercase tracking-widest text-porsche-red">Pergunta 3 • Preferência Regional</span>
+                    <h3 class="font-display text-base sm:text-lg font-bold text-porsche-black">Carro Mais Vendido por Estado e por Cidade</h3>
+                    <p class="text-xs text-porsche-grayText">Liderança de modelo, quantidade vendida, share local e preço médio em cada praça</p>
+                </div>
+                <!-- Abas para alternar visão Estado vs Cidade -->
+                <div class="grid grid-cols-2 sm:inline-flex rounded-lg bg-porsche-grayLight p-1 border border-porsche-grayBorder w-full sm:w-auto">
+                    <button id="tabPorEstado" class="px-3 sm:px-4 py-2 sm:py-1.5 rounded-md text-xs font-bold uppercase tracking-wider bg-porsche-black text-white transition-all text-center">
+                        Por Estado (UF)
+                    </button>
+                    <button id="tabPorCidade" class="px-3 sm:px-4 py-2 sm:py-1.5 rounded-md text-xs font-bold uppercase tracking-wider text-porsche-grayText hover:text-porsche-black transition-all text-center">
+                        Por Cidade
+                    </button>
+                </div>
+            </div>
+
+            <!-- Container Visão Por Estado -->
+            <div id="viewBestSellerEstado" class="mt-4 sm:mt-5 overflow-x-auto -mx-4 px-4 sm:mx-0 sm:px-0">
+                <table class="w-full min-w-[680px] text-left border-collapse">
+                    <thead>
+                        <tr class="border-b border-porsche-grayBorder text-[11px] font-bold uppercase tracking-wider text-porsche-grayText">
+                            <th class="py-3 px-3 sm:px-4">Estado (UF)</th>
+                            <th class="py-3 px-3 sm:px-4">Total Carros UF</th>
+                            <th class="py-3 px-3 sm:px-4">Modelo Líder no Estado</th>
+                            <th class="py-3 px-3 sm:px-4">Qtd. Modelo Líder</th>
+                            <th class="py-3 px-3 sm:px-4">Share no Estado</th>
+                            <th class="py-3 px-3 sm:px-4 text-right">Preço Médio Estado</th>
+                            <th class="py-3 px-3 sm:px-4 text-right">Receita Total Estado</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tbodyBestSellerEstado" class="divide-y divide-porsche-grayBorder text-xs sm:text-sm">
+                        <!-- Preenchido via JS -->
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Container Visão Por Cidade -->
+            <div id="viewBestSellerCidade" class="mt-4 sm:mt-5 overflow-x-auto -mx-4 px-4 sm:mx-0 sm:px-0 hidden">
+                <table class="w-full min-w-[640px] text-left border-collapse">
+                    <thead>
+                        <tr class="border-b border-porsche-grayBorder text-[11px] font-bold uppercase tracking-wider text-porsche-grayText">
+                            <th class="py-3 px-3 sm:px-4">Cidade</th>
+                            <th class="py-3 px-3 sm:px-4">UF</th>
+                            <th class="py-3 px-3 sm:px-4">Total Carros Cidade</th>
+                            <th class="py-3 px-3 sm:px-4">Modelo Líder na Cidade</th>
+                            <th class="py-3 px-3 sm:px-4">Qtd. Modelo Líder</th>
+                            <th class="py-3 px-3 sm:px-4">Share na Cidade</th>
+                            <th class="py-3 px-3 sm:px-4 text-right">Preço Médio Cidade</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tbodyBestSellerCidade" class="divide-y divide-porsche-grayBorder text-xs sm:text-sm">
+                        <!-- Preenchido via JS -->
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- Linha 2 de Gráficos: Mix de Modelos, Meios de Pagamento & Status dos Pedidos -->
+        <section class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
+            <!-- Gráfico 3: Mix de Modelos Porsche -->
+            <div class="porsche-card rounded-lg p-4 sm:p-6 flex flex-col min-w-0 md:col-span-2 lg:col-span-1">
+                <div class="mb-4">
+                    <span class="text-[10px] font-bold uppercase tracking-widest text-porsche-grayText">Portfólio</span>
+                    <h3 class="font-display text-base font-bold text-porsche-black">Vendas por Modelo Porsche</h3>
+                    <p class="text-xs text-porsche-grayText">Distribuição de unidades por linha de veículo</p>
+                </div>
+                <div class="relative h-64 w-full flex-grow">
+                    <canvas id="chartModelos"></canvas>
+                </div>
+            </div>
+
+            <!-- Gráfico 4: Meios de Pagamento -->
+            <div class="porsche-card rounded-lg p-4 sm:p-6 flex flex-col min-w-0">
+                <div class="mb-4">
+                    <span class="text-[10px] font-bold uppercase tracking-widest text-porsche-grayText">Financeiro</span>
+                    <h3 class="font-display text-base font-bold text-porsche-black">Meios de Pagamento</h3>
+                    <p class="text-xs text-porsche-grayText">Participação por modalidade financeira</p>
+                </div>
+                <div class="relative h-64 w-full flex-grow flex items-center justify-center">
+                    <canvas id="chartPagamento"></canvas>
+                </div>
+            </div>
+
+            <!-- Gráfico 5: Status dos Pedidos -->
+            <div class="porsche-card rounded-lg p-4 sm:p-6 flex flex-col min-w-0">
+                <div class="mb-4">
+                    <span class="text-[10px] font-bold uppercase tracking-widest text-porsche-grayText">Operacional</span>
+                    <h3 class="font-display text-base font-bold text-porsche-black">Status dos Pedidos</h3>
+                    <p class="text-xs text-porsche-grayText">Funil de entrega e faturamento</p>
+                </div>
+                <div class="relative h-64 w-full flex-grow flex items-center justify-center">
+                    <canvas id="chartStatus"></canvas>
+                </div>
+            </div>
+        </section>
+
+        <!-- Linha 3: Ranking de Vendedores & Evolução por Ano de Fabricação -->
+        <section class="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
+            <!-- Gráfico 6: Performance por Vendedor -->
+            <div class="porsche-card rounded-lg p-4 sm:p-6 flex flex-col min-w-0">
+                <div class="mb-4">
+                    <span class="text-[10px] font-bold uppercase tracking-widest text-porsche-grayText">Força de Vendas</span>
+                    <h3 class="font-display text-base font-bold text-porsche-black">Receita por Consultor de Vendas (R$)</h3>
+                    <p class="text-xs text-porsche-grayText">Comparativo de faturamento gerado por vendedor</p>
+                </div>
+                <div class="relative h-64 w-full flex-grow">
+                    <canvas id="chartVendedores"></canvas>
+                </div>
+            </div>
+
+            <!-- Gráfico 7: Vendas por Ano de Fabricação -->
+            <div class="porsche-card rounded-lg p-4 sm:p-6 flex flex-col min-w-0">
+                <div class="mb-4">
+                    <span class="text-[10px] font-bold uppercase tracking-widest text-porsche-grayText">Frota & Estoque</span>
+                    <h3 class="font-display text-base font-bold text-porsche-black">Volume e Ticket por Ano de Fabricação</h3>
+                    <p class="text-xs text-porsche-grayText">Distribuição de unidades por ano/modelo</p>
+                </div>
+                <div class="relative h-64 w-full flex-grow">
+                    <canvas id="chartAnoFabricacao"></canvas>
+                </div>
+            </div>
+        </section>
+
+        <!-- Tabela Analítica Completa (Registro a Registro) -->
+        <section class="porsche-card rounded-lg p-4 sm:p-6">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-porsche-grayBorder">
+                <div>
+                    <span class="text-[10px] font-bold uppercase tracking-widest text-porsche-grayText">Detalhamento</span>
+                    <h3 class="font-display text-base sm:text-lg font-bold text-porsche-black">Registro Analítico de Pedidos</h3>
+                    <p class="text-xs text-porsche-grayText">Exibindo <strong id="tableShowingCount" class="text-porsche-black">0</strong> pedidos correspondentes aos filtros aplicados</p>
+                </div>
+                <div class="relative w-full sm:w-64">
+                    <i data-lucide="search" class="w-4 h-4 text-porsche-grayText absolute left-3 top-1/2 -translate-y-1/2"></i>
+                    <input type="text" id="tableSearchInput" placeholder="Buscar pedido, modelo, cidade..." class="w-full pl-9 pr-3 py-2 text-xs bg-porsche-grayLight border border-porsche-grayBorder rounded-md focus:outline-none focus:border-porsche-black" />
+                </div>
+            </div>
+
+            <div class="mt-4 overflow-x-auto max-h-[420px] -mx-4 px-4 sm:mx-0 sm:px-0">
+                <table class="w-full min-w-[760px] text-left border-collapse">
+                    <thead class="sticky top-0 bg-white z-10 shadow-[0_1px_0_#E3E4E6]">
+                        <tr class="text-[11px] font-bold uppercase tracking-wider text-porsche-grayText">
+                            <th class="py-3 px-3">ID Pedido</th>
+                            <th class="py-3 px-3">Modelo</th>
+                            <th class="py-3 px-3">Ano</th>
+                            <th class="py-3 px-3">Cidade / UF</th>
+                            <th class="py-3 px-3">Vendedor</th>
+                            <th class="py-3 px-3">Pagamento</th>
+                            <th class="py-3 px-3">Status</th>
+                            <th class="py-3 px-3 text-right">Valor Venda</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tbodyPedidos" class="divide-y divide-porsche-grayBorder text-xs">
+                        <!-- Preenchido via JS -->
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Footer Oficial Estilo Porsche -->
+    <footer class="bg-porsche-black text-white mt-12 border-t border-white/10">
+        <div class="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 py-8 flex flex-col sm:flex-row items-center justify-between gap-4">
+            <div class="flex items-center gap-3">
+                <span class="font-display text-sm porsche-wordmark uppercase tracking-[0.3em]">PORSCHE</span>
+                <span class="text-xs text-porsche-silver">| Sales Analytics Dashboard</span>
+            </div>
+            <p class="text-xs text-porsche-silver text-center sm:text-right">
+                © 2026 Porsche Brasil Importadora de Veículos Ltda. Painel Analítico Executivo.
+            </p>
+        </div>
+    </footer>
+
+    <!-- Toast Notification Container (Substitui alert()) -->
+    <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <script>
+        // =========================================================================
+        // 1. BASE DE DADOS OFICIAL PORSCHE BRASIL (100 REGISTROS DA ABA "limpa")
+        // =========================================================================
+        // Base completa de 100 vendas já embutida diretamente no HTML para uso imediato,
+        // mantendo também a opção de importar outra planilha .xlsx pelo botão no topo.
+        let rawSalesData = [
+            { id: "POR-2025-001", modelo: "911 Carrera S", ano: 2024, cidade: "São Paulo", estado: "SP", pagamento: "À Vista (TED/PIX)", vendedor: "Ricardo Mendes", status: "Entregue", valor: 1120000 },
+            { id: "POR-2025-002", modelo: "Cayenne E-Hybrid", ano: 2024, cidade: "São Paulo", estado: "SP", pagamento: "Financiamento Porsche Financial", vendedor: "Fernanda Costa", status: "Entregue", valor: 845000 },
+            { id: "POR-2025-003", modelo: "Macan GTS", ano: 2024, cidade: "Campinas", estado: "SP", pagamento: "Financiamento Porsche Financial", vendedor: "Ricardo Mendes", status: "Entregue", valor: 685000 },
+            { id: "POR-2025-004", modelo: "911 GT3", ano: 2024, cidade: "São Paulo", estado: "SP", pagamento: "À Vista (TED/PIX)", vendedor: "Carlos Eduardo", status: "Faturado", valor: 1790000 },
+            { id: "POR-2025-005", modelo: "Taycan Turbo S", ano: 2024, cidade: "Rio de Janeiro", estado: "RJ", pagamento: "Leasing Corporativo", vendedor: "Juliana Almeida", status: "Entregue", valor: 1195000 },
+            { id: "POR-2025-006", modelo: "Cayenne Coupe", ano: 2023, cidade: "Rio de Janeiro", estado: "RJ", pagamento: "Financiamento Porsche Financial", vendedor: "Juliana Almeida", status: "Entregue", valor: 890000 },
+            { id: "POR-2025-007", modelo: "Macan T", ano: 2024, cidade: "Niterói", estado: "RJ", pagamento: "Consórcio", vendedor: "Marcos Vinícius", status: "Em Trânsito", valor: 560000 },
+            { id: "POR-2025-008", modelo: "911 Carrera GTS", ano: 2024, cidade: "Curitiba", estado: "PR", pagamento: "À Vista (TED/PIX)", vendedor: "Rafael Tavares", status: "Entregue", valor: 1280000 },
+            { id: "POR-2025-009", modelo: "Cayenne E-Hybrid", ano: 2024, cidade: "Curitiba", estado: "PR", pagamento: "Financiamento Porsche Financial", vendedor: "Rafael Tavares", status: "Entregue", valor: 830000 },
+            { id: "POR-2025-010", modelo: "Macan", ano: 2023, cidade: "Londrina", estado: "PR", pagamento: "Financiamento Porsche Financial", vendedor: "Beatriz Rocha", status: "Entregue", valor: 515000 },
+            { id: "POR-2025-011", modelo: "Panamera 4 E-Hybrid", ano: 2024, cidade: "Belo Horizonte", estado: "MG", pagamento: "Leasing Corporativo", vendedor: "Tiago Nogueira", status: "Entregue", valor: 960000 },
+            { id: "POR-2025-012", modelo: "Cayenne E-Hybrid", ano: 2024, cidade: "Belo Horizonte", estado: "MG", pagamento: "Financiamento Porsche Financial", vendedor: "Tiago Nogueira", status: "Faturado", valor: 850000 },
+            { id: "POR-2025-013", modelo: "718 Boxster GTS 4.0", ano: 2024, cidade: "Uberlândia", estado: "MG", pagamento: "À Vista (TED/PIX)", vendedor: "Camila Ferreira", status: "Entregue", valor: 740000 },
+            { id: "POR-2025-014", modelo: "911 Turbo S", ano: 2024, cidade: "São Paulo", estado: "SP", pagamento: "À Vista (TED/PIX)", vendedor: "Carlos Eduardo", status: "Entregue", valor: 1950000 },
+            { id: "POR-2025-015", modelo: "Macan GTS", ano: 2024, cidade: "Ribeirão Preto", estado: "SP", pagamento: "Financiamento Porsche Financial", vendedor: "Fernanda Costa", status: "Entregue", valor: 690000 },
+            { id: "POR-2025-016", modelo: "Taycan 4S", ano: 2023, cidade: "Porto Alegre", estado: "RS", pagamento: "Leasing Corporativo", vendedor: "Lucas Silveira", status: "Entregue", valor: 870000 },
+            { id: "POR-2025-017", modelo: "Cayenne S", ano: 2024, cidade: "Porto Alegre", estado: "RS", pagamento: "Financiamento Porsche Financial", vendedor: "Lucas Silveira", status: "Em Trânsito", valor: 980000 },
+            { id: "POR-2025-018", modelo: "Macan", ano: 2024, cidade: "Caxias do Sul", estado: "RS", pagamento: "Consórcio", vendedor: "Patrícia Gomes", status: "Entregue", valor: 530000 },
+            { id: "POR-2025-019", modelo: "911 Carrera", ano: 2024, cidade: "Florianópolis", estado: "SC", pagamento: "À Vista (TED/PIX)", vendedor: "André Souza", status: "Entregue", valor: 965000 },
+            { id: "POR-2025-020", modelo: "911 Carrera S", ano: 2024, cidade: "Balneário Camboriú", estado: "SC", pagamento: "À Vista (TED/PIX)", vendedor: "André Souza", status: "Entregue", valor: 1140000 },
+            { id: "POR-2025-021", modelo: "Cayenne Turbo GT", ano: 2024, cidade: "Balneário Camboriú", estado: "SC", pagamento: "À Vista (TED/PIX)", vendedor: "André Souza", status: "Faturado", valor: 1580000 },
+            { id: "POR-2025-022", modelo: "Macan Electric", ano: 2025, cidade: "São Paulo", estado: "SP", pagamento: "Financiamento Porsche Financial", vendedor: "Fernanda Costa", status: "Em Produção", valor: 640000 },
+            { id: "POR-2025-023", modelo: "911 Carrera", ano: 2023, cidade: "Brasília", estado: "DF", pagamento: "Financiamento Porsche Financial", vendedor: "Rodrigo Lima", status: "Entregue", valor: 930000 },
+            { id: "POR-2025-024", modelo: "Panamera GTS", ano: 2024, cidade: "Brasília", estado: "DF", pagamento: "À Vista (TED/PIX)", vendedor: "Rodrigo Lima", status: "Entregue", valor: 1180000 },
+            { id: "POR-2025-025", modelo: "Cayenne E-Hybrid", ano: 2024, cidade: "Goiânia", estado: "GO", pagamento: "À Vista (TED/PIX)", vendedor: "Rodrigo Lima", status: "Entregue", valor: 860000 },
+            { id: "POR-2025-026", modelo: "911 Carrera S", ano: 2024, cidade: "São Paulo", estado: "SP", pagamento: "Leasing Corporativo", vendedor: "Ricardo Mendes", status: "Entregue", valor: 1135000 },
+            { id: "POR-2025-027", modelo: "718 Cayman GT4 RS", ano: 2024, cidade: "São Paulo", estado: "SP", pagamento: "À Vista (TED/PIX)", vendedor: "Carlos Eduardo", status: "Entregue", valor: 1490000 },
+            { id: "POR-2025-028", modelo: "Macan", ano: 2024, cidade: "Campinas", estado: "SP", pagamento: "Financiamento Porsche Financial", vendedor: "Fernanda Costa", status: "Entregue", valor: 540000 },
+            { id: "POR-2025-029", modelo: "911 Carrera", ano: 2024, cidade: "Rio de Janeiro", estado: "RJ", pagamento: "Financiamento Porsche Financial", vendedor: "Juliana Almeida", status: "Faturado", valor: 970000 },
+            { id: "POR-2025-030", modelo: "Cayenne E-Hybrid", ano: 2024, cidade: "São Paulo", estado: "SP", pagamento: "Financiamento Porsche Financial", vendedor: "Ricardo Mendes", status: "Entregue", valor: 855000 },
+            { id: "POR-2025-031", modelo: "Macan", ano: 2024, cidade: "Recife", estado: "PE", pagamento: "Financiamento Porsche Financial", vendedor: "Henrique Vasconcelos", status: "Entregue", valor: 535000 },
+            { id: "POR-2025-032", modelo: "Cayenne Coupe", ano: 2024, cidade: "Recife", estado: "PE", pagamento: "À Vista (TED/PIX)", vendedor: "Henrique Vasconcelos", status: "Entregue", valor: 910000 },
+            { id: "POR-2025-033", modelo: "911 Carrera GTS", ano: 2025, cidade: "São Paulo", estado: "SP", pagamento: "À Vista (TED/PIX)", vendedor: "Carlos Eduardo", status: "Em Produção", valor: 1320000 },
+            { id: "POR-2025-034", modelo: "Taycan", ano: 2023, cidade: "Curitiba", estado: "PR", pagamento: "Leasing Corporativo", vendedor: "Beatriz Rocha", status: "Cancelado", valor: 720000 },
+            { id: "POR-2025-035", modelo: "Macan T", ano: 2024, cidade: "Belo Horizonte", estado: "MG", pagamento: "Consórcio", vendedor: "Camila Ferreira", status: "Entregue", valor: 575000 },
+            { id: "POR-2025-036", modelo: "911 Carrera", ano: 2024, cidade: "Fortaleza", estado: "CE", pagamento: "À Vista (TED/PIX)", vendedor: "Henrique Vasconcelos", status: "Entregue", valor: 960000 },
+            { id: "POR-2025-037", modelo: "Cayenne E-Hybrid", ano: 2024, cidade: "Salvador", estado: "BA", pagamento: "Financiamento Porsche Financial", vendedor: "Henrique Vasconcelos", status: "Em Trânsito", valor: 840000 },
+            { id: "POR-2025-038", modelo: "Macan GTS", ano: 2024, cidade: "Florianópolis", estado: "SC", pagamento: "Financiamento Porsche Financial", vendedor: "André Souza", status: "Entregue", valor: 695000 },
+            { id: "POR-2025-039", modelo: "911 Targa 4 GTS", ano: 2024, cidade: "São Paulo", estado: "SP", pagamento: "À Vista (TED/PIX)", vendedor: "Carlos Eduardo", status: "Entregue", valor: 1460000 },
+            { id: "POR-2025-040", modelo: "Cayenne S", ano: 2024, cidade: "Rio de Janeiro", estado: "RJ", pagamento: "À Vista (TED/PIX)", vendedor: "Marcos Vinícius", status: "Entregue", valor: 995000 },
+            { id: "POR-2025-041", modelo: "Macan", ano: 2023, cidade: "São Paulo", estado: "SP", pagamento: "Consórcio", vendedor: "Fernanda Costa", status: "Entregue", valor: 510000 },
+            { id: "POR-2025-042", modelo: "718 Cayman", ano: 2024, cidade: "Curitiba", estado: "PR", pagamento: "Financiamento Porsche Financial", vendedor: "Rafael Tavares", status: "Entregue", valor: 585000 },
+            { id: "POR-2025-043", modelo: "911 Carrera S", ano: 2024, cidade: "Porto Alegre", estado: "RS", pagamento: "À Vista (TED/PIX)", vendedor: "Lucas Silveira", status: "Entregue", valor: 1125000 },
+            { id: "POR-2025-044", modelo: "Cayenne E-Hybrid", ano: 2025, cidade: "Campinas", estado: "SP", pagamento: "Financiamento Porsche Financial", vendedor: "Ricardo Mendes", status: "Faturado", valor: 875000 },
+            { id: "POR-2025-045", modelo: "Macan", ano: 2024, cidade: "Ribeirão Preto", estado: "SP", pagamento: "Financiamento Porsche Financial", vendedor: "Fernanda Costa", status: "Entregue", valor: 535000 },
+            { id: "POR-2025-046", modelo: "911 Carrera S", ano: 2024, cidade: "São Paulo", estado: "SP", pagamento: "À Vista (TED/PIX)", vendedor: "Ricardo Mendes", status: "Entregue", valor: 1150000 },
+            { id: "POR-2025-047", modelo: "Cayenne E-Hybrid", ano: 2024, cidade: "São Paulo", estado: "SP", pagamento: "Leasing Corporativo", vendedor: "Fernanda Costa", status: "Entregue", valor: 865000 },
+            { id: "POR-2025-048", modelo: "Macan", ano: 2024, cidade: "São Paulo", estado: "SP", pagamento: "Financiamento Porsche Financial", vendedor: "Ricardo Mendes", status: "Entregue", valor: 545000 },
+            { id: "POR-2025-049", modelo: "911 GT3 RS", ano: 2024, cidade: "São Paulo", estado: "SP", pagamento: "À Vista (TED/PIX)", vendedor: "Carlos Eduardo", status: "Entregue", valor: 2290000 },
+            { id: "POR-2025-050", modelo: "Taycan Cross Turismo", ano: 2024, cidade: "Campinas", estado: "SP", pagamento: "Leasing Corporativo", vendedor: "Fernanda Costa", status: "Entregue", valor: 820000 },
+            { id: "POR-2025-051", modelo: "Cayenne Coupe", ano: 2024, cidade: "São José dos Campos", estado: "SP", pagamento: "Financiamento Porsche Financial", vendedor: "Ricardo Mendes", status: "Entregue", valor: 905000 },
+            { id: "POR-2025-052", modelo: "Macan GTS", ano: 2025, cidade: "Barueri", estado: "SP", pagamento: "À Vista (TED/PIX)", vendedor: "Carlos Eduardo", status: "Faturado", valor: 710000 },
+            { id: "POR-2025-053", modelo: "911 Carrera", ano: 2024, cidade: "Rio de Janeiro", estado: "RJ", pagamento: "À Vista (TED/PIX)", vendedor: "Juliana Almeida", status: "Entregue", valor: 980000 },
+            { id: "POR-2025-054", modelo: "Cayenne E-Hybrid", ano: 2024, cidade: "Rio de Janeiro", estado: "RJ", pagamento: "Financiamento Porsche Financial", vendedor: "Marcos Vinícius", status: "Entregue", valor: 850000 },
+            { id: "POR-2025-055", modelo: "Macan", ano: 2024, cidade: "Rio de Janeiro", estado: "RJ", pagamento: "Consórcio", vendedor: "Juliana Almeida", status: "Entregue", valor: 530000 },
+            { id: "POR-2025-056", modelo: "718 Boxster", ano: 2024, cidade: "Niterói", estado: "RJ", pagamento: "Financiamento Porsche Financial", vendedor: "Marcos Vinícius", status: "Entregue", valor: 575000 },
+            { id: "POR-2025-057", modelo: "911 Turbo", ano: 2024, cidade: "Rio de Janeiro", estado: "RJ", pagamento: "À Vista (TED/PIX)", vendedor: "Juliana Almeida", status: "Faturado", valor: 1690000 },
+            { id: "POR-2025-058", modelo: "Cayenne E-Hybrid", ano: 2024, cidade: "Curitiba", estado: "PR", pagamento: "À Vista (TED/PIX)", vendedor: "Rafael Tavares", status: "Entregue", valor: 845000 },
+            { id: "POR-2025-059", modelo: "Macan GTS", ano: 2024, cidade: "Curitiba", estado: "PR", pagamento: "Financiamento Porsche Financial", vendedor: "Beatriz Rocha", status: "Entregue", valor: 680000 },
+            { id: "POR-2025-060", modelo: "911 Carrera S", ano: 2025, cidade: "Maringá", estado: "PR", pagamento: "À Vista (TED/PIX)", vendedor: "Rafael Tavares", status: "Em Produção", valor: 1160000 },
+            { id: "POR-2025-061", modelo: "Cayenne S", ano: 2024, cidade: "Cascavel", estado: "PR", pagamento: "Financiamento Porsche Financial", vendedor: "Beatriz Rocha", status: "Entregue", valor: 975000 },
+            { id: "POR-2025-062", modelo: "Cayenne E-Hybrid", ano: 2024, cidade: "Belo Horizonte", estado: "MG", pagamento: "À Vista (TED/PIX)", vendedor: "Tiago Nogueira", status: "Entregue", valor: 860000 },
+            { id: "POR-2025-063", modelo: "Macan", ano: 2024, cidade: "Belo Horizonte", estado: "MG", pagamento: "Financiamento Porsche Financial", vendedor: "Camila Ferreira", status: "Entregue", valor: 540000 },
+            { id: "POR-2025-064", modelo: "911 Carrera GTS", ano: 2024, cidade: "Nova Lima", estado: "MG", pagamento: "À Vista (TED/PIX)", vendedor: "Tiago Nogueira", status: "Entregue", valor: 1295000 },
+            { id: "POR-2025-065", modelo: "Taycan 4S", ano: 2024, cidade: "Juiz de Fora", estado: "MG", pagamento: "Leasing Corporativo", vendedor: "Camila Ferreira", status: "Em Trânsito", valor: 895000 },
+            { id: "POR-2025-066", modelo: "911 Carrera S", ano: 2024, cidade: "Florianópolis", estado: "SC", pagamento: "À Vista (TED/PIX)", vendedor: "André Souza", status: "Entregue", valor: 1130000 },
+            { id: "POR-2025-067", modelo: "Cayenne Coupe", ano: 2024, cidade: "Itajaí", estado: "SC", pagamento: "Leasing Corporativo", vendedor: "André Souza", status: "Entregue", valor: 915000 },
+            { id: "POR-2025-068", modelo: "Macan T", ano: 2024, cidade: "Joinville", estado: "SC", pagamento: "Financiamento Porsche Financial", vendedor: "André Souza", status: "Entregue", valor: 580000 },
+            { id: "POR-2025-069", modelo: "911 GT3", ano: 2024, cidade: "Balneário Camboriú", estado: "SC", pagamento: "À Vista (TED/PIX)", vendedor: "André Souza", status: "Entregue", valor: 1810000 },
+            { id: "POR-2025-070", modelo: "Cayenne E-Hybrid", ano: 2024, cidade: "Porto Alegre", estado: "RS", pagamento: "Financiamento Porsche Financial", vendedor: "Lucas Silveira", status: "Entregue", valor: 840000 },
+            { id: "POR-2025-071", modelo: "Macan GTS", ano: 2024, cidade: "Porto Alegre", estado: "RS", pagamento: "À Vista (TED/PIX)", vendedor: "Patrícia Gomes", status: "Entregue", valor: 690000 },
+            { id: "POR-2025-072", modelo: "718 Cayman GTS 4.0", ano: 2024, cidade: "Gramado", estado: "RS", pagamento: "À Vista (TED/PIX)", vendedor: "Lucas Silveira", status: "Faturado", valor: 755000 },
+            { id: "POR-2025-073", modelo: "Cayenne E-Hybrid", ano: 2024, cidade: "Brasília", estado: "DF", pagamento: "Financiamento Porsche Financial", vendedor: "Rodrigo Lima", status: "Entregue", valor: 855000 },
+            { id: "POR-2025-074", modelo: "911 Carrera S", ano: 2024, cidade: "Brasília", estado: "DF", pagamento: "À Vista (TED/PIX)", vendedor: "Rodrigo Lima", status: "Entregue", valor: 1145000 },
+            { id: "POR-2025-075", modelo: "Macan Electric", ano: 2025, cidade: "Brasília", estado: "DF", pagamento: "Leasing Corporativo", vendedor: "Rodrigo Lima", status: "Em Produção", valor: 650000 },
+            { id: "POR-2025-076", modelo: "911 Carrera", ano: 2024, cidade: "Goiânia", estado: "GO", pagamento: "Financiamento Porsche Financial", vendedor: "Rodrigo Lima", status: "Entregue", valor: 975000 },
+            { id: "POR-2025-077", modelo: "Macan", ano: 2024, cidade: "Goiânia", estado: "GO", pagamento: "Consórcio", vendedor: "Rodrigo Lima", status: "Entregue", valor: 535000 },
+            { id: "POR-2025-078", modelo: "Cayenne E-Hybrid", ano: 2024, cidade: "Recife", estado: "PE", pagamento: "Financiamento Porsche Financial", vendedor: "Henrique Vasconcelos", status: "Entregue", valor: 850000 },
+            { id: "POR-2025-079", modelo: "911 Carrera S", ano: 2024, cidade: "Recife", estado: "PE", pagamento: "À Vista (TED/PIX)", vendedor: "Henrique Vasconcelos", status: "Faturado", valor: 1130000 },
+            { id: "POR-2025-080", modelo: "Macan GTS", ano: 2024, cidade: "Fortaleza", estado: "CE", pagamento: "Financiamento Porsche Financial", vendedor: "Henrique Vasconcelos", status: "Entregue", valor: 685000 },
+            { id: "POR-2025-081", modelo: "Cayenne Coupe", ano: 2024, cidade: "Fortaleza", estado: "CE", pagamento: "À Vista (TED/PIX)", vendedor: "Henrique Vasconcelos", status: "Entregue", valor: 905000 },
+            { id: "POR-2025-082", modelo: "Macan", ano: 2024, cidade: "Salvador", estado: "BA", pagamento: "Consórcio", vendedor: "Henrique Vasconcelos", status: "Entregue", valor: 530000 },
+            { id: "POR-2025-083", modelo: "911 Carrera", ano: 2024, cidade: "Salvador", estado: "BA", pagamento: "À Vista (TED/PIX)", vendedor: "Henrique Vasconcelos", status: "Entregue", valor: 965000 },
+            { id: "POR-2025-084", modelo: "Cayenne S", ano: 2024, cidade: "Vitória", estado: "ES", pagamento: "Leasing Corporativo", vendedor: "Marcos Vinícius", status: "Entregue", valor: 985000 },
+            { id: "POR-2025-085", modelo: "Macan T", ano: 2024, cidade: "Vila Velha", estado: "ES", pagamento: "Financiamento Porsche Financial", vendedor: "Marcos Vinícius", status: "Entregue", valor: 570000 },
+            { id: "POR-2025-086", modelo: "911 Carrera S", ano: 2024, cidade: "São Paulo", estado: "SP", pagamento: "À Vista (TED/PIX)", vendedor: "Ricardo Mendes", status: "Entregue", valor: 1140000 },
+            { id: "POR-2025-087", modelo: "Cayenne E-Hybrid", ano: 2024, cidade: "São Paulo", estado: "SP", pagamento: "Financiamento Porsche Financial", vendedor: "Fernanda Costa", status: "Entregue", valor: 860000 },
+            { id: "POR-2025-088", modelo: "Panamera 4 E-Hybrid", ano: 2025, cidade: "São Paulo", estado: "SP", pagamento: "Leasing Corporativo", vendedor: "Carlos Eduardo", status: "Em Trânsito", valor: 990000 },
+            { id: "POR-2025-089", modelo: "Macan", ano: 2024, cidade: "Sorocaba", estado: "SP", pagamento: "Financiamento Porsche Financial", vendedor: "Fernanda Costa", status: "Entregue", valor: 540000 },
+            { id: "POR-2025-090", modelo: "911 Carrera GTS", ano: 2024, cidade: "Santos", estado: "SP", pagamento: "À Vista (TED/PIX)", vendedor: "Ricardo Mendes", status: "Entregue", valor: 1310000 },
+            { id: "POR-2025-091", modelo: "Cayenne E-Hybrid", ano: 2024, cidade: "São José do Rio Preto", estado: "SP", pagamento: "Financiamento Porsche Financial", vendedor: "Fernanda Costa", status: "Entregue", valor: 850000 },
+            { id: "POR-2025-092", modelo: "718 Spyder RS", ano: 2024, cidade: "São Paulo", estado: "SP", pagamento: "À Vista (TED/PIX)", vendedor: "Carlos Eduardo", status: "Faturado", valor: 1520000 },
+            { id: "POR-2025-093", modelo: "Cayenne E-Hybrid", ano: 2024, cidade: "Rio de Janeiro", estado: "RJ", pagamento: "Financiamento Porsche Financial", vendedor: "Juliana Almeida", status: "Entregue", valor: 855000 },
+            { id: "POR-2025-094", modelo: "Macan GTS", ano: 2024, cidade: "Rio de Janeiro", estado: "RJ", pagamento: "À Vista (TED/PIX)", vendedor: "Marcos Vinícius", status: "Entregue", valor: 695000 },
+            { id: "POR-2025-095", modelo: "911 Carrera", ano: 2024, cidade: "Curitiba", estado: "PR", pagamento: "Financiamento Porsche Financial", vendedor: "Rafael Tavares", status: "Entregue", valor: 970000 },
+            { id: "POR-2025-096", modelo: "Macan", ano: 2024, cidade: "Curitiba", estado: "PR", pagamento: "Consórcio", vendedor: "Beatriz Rocha", status: "Cancelado", valor: 530000 },
+            { id: "POR-2025-097", modelo: "Cayenne Coupe", ano: 2024, cidade: "Belo Horizonte", estado: "MG", pagamento: "À Vista (TED/PIX)", vendedor: "Tiago Nogueira", status: "Entregue", valor: 910000 },
+            { id: "POR-2025-098", modelo: "911 Carrera S", ano: 2024, cidade: "Cuiabá", estado: "MT", pagamento: "À Vista (TED/PIX)", vendedor: "Rodrigo Lima", status: "Entregue", valor: 1150000 },
+            { id: "POR-2025-099", modelo: "Cayenne E-Hybrid", ano: 2024, cidade: "Campo Grande", estado: "MS", pagamento: "Financiamento Porsche Financial", vendedor: "Rodrigo Lima", status: "Entregue", valor: 855000 },
+            { id: "POR-2025-100", modelo: "Macan", ano: 2024, cidade: "Manaus", estado: "AM", pagamento: "À Vista (TED/PIX)", vendedor: "Henrique Vasconcelos", status: "Entregue", valor: 545000 }
+        ];
+
+        // Nomes completos dos estados brasileiros para enriquecer a apresentação
+        const UF_NAMES = {
+            "AC": "Acre", "AL": "Alagoas", "AP": "Amapá", "AM": "Amazonas",
+            "BA": "Bahia", "CE": "Ceará", "DF": "Distrito Federal", "ES": "Espírito Santo",
+            "GO": "Goiás", "MA": "Maranhão", "MT": "Mato Grosso", "MS": "Mato Grosso do Sul",
+            "MG": "Minas Gerais", "PA": "Pará", "PB": "Paraíba", "PR": "Paraná",
+            "PE": "Pernambuco", "PI": "Piauí", "RJ": "Rio de Janeiro", "RN": "Rio Grande do Norte",
+            "RS": "Rio Grande do Sul", "RO": "Rondônia", "RR": "Roraima", "SC": "Santa Catarina",
+            "SP": "São Paulo", "SE": "Sergipe", "TO": "Tocantins"
+        };
+
+        // Instâncias globais dos gráficos Chart.js
+        let charts = {};
+
+        // Formatadores BRL
+        const formatBRL = (val) => new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 }).format(val || 0);
+        const formatCompactBRL = (val) => {
+            if (val >= 1e6) return 'R$ ' + (val / 1e6).toFixed(2).replace('.', ',') + ' Mi';
+            if (val >= 1e3) return 'R$ ' + (val / 1e3).toFixed(0) + ' mil';
+            return formatBRL(val);
+        };
+
+        // =========================================================================
+        // 2. SISTEMA DE NOTIFICAÇÃO (TOAST SEM ALERT)
+        // =========================================================================
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            const bgClass = type === 'success' ? 'bg-porsche-black border-l-4 border-emerald-500' :
+                            type === 'error' ? 'bg-porsche-black border-l-4 border-porsche-red' :
+                            'bg-porsche-black border-l-4 border-white';
+            toast.className = `${bgClass} text-white px-4 py-3 rounded shadow-xl text-xs font-medium flex items-center gap-2.5 transform transition-all duration-300 translate-y-2 opacity-0 pointer-events-auto`;
+            toast.innerHTML = `<span>${message}</span>`;
+            container.appendChild(toast);
+
+            requestAnimationFrame(() => {
+                toast.classList.remove('translate-y-2', 'opacity-0');
+            });
+
+            setTimeout(() => {
+                toast.classList.add('translate-y-2', 'opacity-0');
+                setTimeout(() => toast.remove(), 300);
+            }, 3800);
+        }
+
+        // =========================================================================
+        // 3. IMPORTAÇÃO DE PLANILHA EXCEL (.XLSX / .CSV) - APENAS ABA "limpa"
+        // =========================================================================
+        document.getElementById('excelUpload').addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(evt) {
+                try {
+                    const data = new Uint8Array(evt.target.result);
+                    const workbook = XLSX.read(data, { type: 'array' });
+
+                    // Seleciona exclusivamente a aba chamada "limpa" (case-insensitive)
+                    const targetSheetName = workbook.SheetNames.find(
+                        name => name.toString().toLowerCase().trim() === 'limpa'
+                    );
+
+                    if (!targetSheetName) {
+                        showToast('Aba "limpa" não encontrada na planilha. Verifique o nome das abas.', 'error');
+                        return;
+                    }
+
+                    const worksheet = workbook.Sheets[targetSheetName];
+                    const jsonRows = XLSX.utils.sheet_to_json(worksheet, { defval: "" });
+
+                    if (!jsonRows || jsonRows.length === 0) {
+                        showToast('A aba "limpa" está vazia ou inválida.', 'error');
+                        return;
+                    }
+
+                    // Mapeamento flexível de colunas com prioridade absoluta para colunas "sanitized"
+                    const normalizeKey = (str) => str.toString().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();
+
+                    // Identifica quais colunas possuem versão "sanitized" para ignorar as originais correspondentes
+                    const allKeys = Object.keys(jsonRows[0] || {});
+                    const sanitizedKeys = allKeys.filter(k => normalizeKey(k).includes('sanitized'));
+                    const nonSanitizedKeys = allKeys.filter(k => !normalizeKey(k).includes('sanitized'));
+
+                    // Remove colunas não-sanitized que possuem uma contraparte sanitized de mesmo nome base
+                    const validKeys = [
+                        ...sanitizedKeys,
+                        ...nonSanitizedKeys.filter(nk => {
+                            const baseNorm = normalizeKey(nk);
+                            return !sanitizedKeys.some(sk => {
+                                const sanBase = normalizeKey(sk).replace(/sanitized/g, '').replace(/[_\-\s]+/g, ' ').trim();
+                                return sanBase === baseNorm || sanBase.includes(baseNorm) || baseNorm.includes(sanBase);
+                            });
+                        })
+                    ];
+
+                    const parsedData = jsonRows.map((row, idx) => {
+                        const findVal = (candidates, fallback) => {
+                            // 1º: Busca exclusivamente entre as colunas "sanitized" válidas
+                            for (const cand of candidates) {
+                                const foundSanitized = sanitizedKeys.find(k => normalizeKey(k).includes(cand));
+                                if (foundSanitized && row[foundSanitized] !== "" && row[foundSanitized] !== undefined) {
+                                    return row[foundSanitized];
+                                }
+                            }
+                            // 2º: Fallback para colunas válidas sem versão sanitized
+                            for (const cand of candidates) {
+                                const foundKey = validKeys.find(k => normalizeKey(k).includes(cand));
+                                if (foundKey && row[foundKey] !== "" && row[foundKey] !== undefined) {
+                                    return row[foundKey];
+                                }
+                            }
+                            return fallback;
+                        };
+
+                        let rawValor = findVal(['valor', 'preco', 'price', 'total', 'venda'], 0);
+                        if (typeof rawValor === 'string') {
+                            rawValor = parseFloat(rawValor.replace(/[R$\s.]/g, '').replace(',', '.')) || 0;
+                        }
+
+                        return {
+                            id: String(findVal(['id', 'pedido', 'codigo', 'ordem'], `PED-${String(idx + 1).padStart(3, '0')}`)),
+                            modelo: String(findVal(['modelo', 'carro', 'veiculo', 'model'], 'Não Informado')).trim(),
+                            ano: Number(findVal(['ano', 'fabricacao', 'year'], 2024)) || 2024,
+                            cidade: String(findVal(['cidade', 'municipio', 'city'], 'Não Informada')).trim(),
+                            estado: String(findVal(['estado', 'uf', 'state'], 'SP')).trim().toUpperCase(),
+                            pagamento: String(findVal(['pagamento', 'meio', 'forma', 'payment'], 'Não Informado')).trim(),
+                            vendedor: String(findVal(['vendedor', 'consultor', 'seller', 'representante'], 'Não Informado')).trim(),
+                            status: String(findVal(['status', 'situacao', 'etapa'], 'Concluído')).trim(),
+                            valor: Number(rawValor) || 0
+                        };
+                    });
+
+                    rawSalesData = parsedData;
+                    document.getElementById('datasetSourceLabel').textContent = `${file.name} • Aba "${targetSheetName}" (${rawSalesData.length} registros)`;
+                    populateFilters();
+                    updateDashboard();
+                    showToast(`Aba "${targetSheetName}" de "${file.name}" importada com sucesso (${rawSalesData.length} vendas).`, "success");
+                } catch (err) {
+                    console.error(err);
+                    showToast("Erro ao ler a aba 'limpa' do arquivo Excel. Verifique o formato.", "error");
+                }
+            };
+            reader.readAsArrayBuffer(file);
+        });
+
+        // =========================================================================
+        // 4. PREENCHIMENTO E SINCRONIZAÇÃO DOS 7 FILTROS
+        // =========================================================================
+        const filterIds = [
+            { id: 'filterModelo', key: 'modelo', label: 'Todos os Modelos' },
+            { id: 'filterAno', key: 'ano', label: 'Todos os Anos' },
+            { id: 'filterEstado', key: 'estado', label: 'Todos os Estados' },
+            { id: 'filterCidade', key: 'cidade', label: 'Todas as Cidades' },
+            { id: 'filterPagamento', key: 'pagamento', label: 'Todos os Meios' },
+            { id: 'filterVendedor', key: 'vendedor', label: 'Todos os Vendedores' },
+            { id: 'filterStatus', key: 'status', label: 'Todos os Status' }
+        ];
+
+        function populateFilters() {
+            filterIds.forEach(f => {
+                const select = document.getElementById(f.id);
+                const currentVal = select.value;
+                const uniqueValues = [...new Set(rawSalesData.map(item => item[f.key]))].sort((a, b) => {
+                    if (typeof a === 'number' && typeof b === 'number') return b - a;
+                    return String(a).localeCompare(String(b), 'pt-BR');
+                });
+
+                select.innerHTML = `<option value="ALL">${f.label}</option>`;
+                uniqueValues.forEach(val => {
+                    const opt = document.createElement('option');
+                    opt.value = val;
+                    opt.textContent = f.key === 'estado' && UF_NAMES[val] ? `${val} — ${UF_NAMES[val]}` : val;
+                    select.appendChild(opt);
+                });
+
+                if (uniqueValues.map(String).includes(currentVal)) {
+                    select.value = currentVal;
+                }
+            });
+        }
+
+        // Atualiza opções de Cidades dinamicamente quando um Estado é selecionado
+        document.getElementById('filterEstado').addEventListener('change', () => {
+            const selectedEstado = document.getElementById('filterEstado').value;
+            const cidadeSelect = document.getElementById('filterCidade');
+            const prevCidade = cidadeSelect.value;
+
+            const relevantData = selectedEstado === 'ALL'
+                ? rawSalesData
+                : rawSalesData.filter(d => String(d.estado) === selectedEstado);
+
+            const cidades = [...new Set(relevantData.map(d => d.cidade))].sort((a, b) => a.localeCompare(b, 'pt-BR'));
+            cidadeSelect.innerHTML = `<option value="ALL">Todas as Cidades</option>`;
+            cidades.forEach(c => {
+                const opt = document.createElement('option');
+                opt.value = c;
+                opt.textContent = c;
+                cidadeSelect.appendChild(opt);
+            });
+
+            if (cidades.includes(prevCidade)) {
+                cidadeSelect.value = prevCidade;
+            } else {
+                cidadeSelect.value = 'ALL';
+            }
+        });
+
+        // Listeners para todos os filtros
+        filterIds.forEach(f => {
+            document.getElementById(f.id).addEventListener('change', updateDashboard);
+        });
+
+        document.getElementById('resetFiltersBtn').addEventListener('click', () => {
+            filterIds.forEach(f => {
+                document.getElementById(f.id).value = 'ALL';
+            });
+            document.getElementById('tableSearchInput').value = '';
+            populateFilters();
+            updateDashboard();
+            showToast("Filtros redefinidos para visão geral.", "info");
+        });
+
+        document.getElementById('tableSearchInput').addEventListener('input', () => {
+            renderOrdersTable(getFilteredData());
+        });
+
+        // =========================================================================
+        // 5. FILTRAGEM E CÁLCULO DE MÉTRICAS
+        // =========================================================================
+        function getFilteredData() {
+            const filters = {
+                modelo: document.getElementById('filterModelo').value,
+                ano: document.getElementById('filterAno').value,
+                estado: document.getElementById('filterEstado').value,
+                cidade: document.getElementById('filterCidade').value,
+                pagamento: document.getElementById('filterPagamento').value,
+                vendedor: document.getElementById('filterVendedor').value,
+                status: document.getElementById('filterStatus').value
+            };
+
+            let activeCount = 0;
+            Object.values(filters).forEach(v => { if (v !== 'ALL') activeCount++; });
+
+            const badge = document.getElementById('activeFilterCount');
+            if (activeCount > 0) {
+                badge.textContent = `${activeCount} ativo${activeCount > 1 ? 's' : ''}`;
+                badge.classList.remove('hidden');
+            } else {
+                badge.classList.add('hidden');
+            }
+
+            return rawSalesData.filter(item => {
+                if (filters.modelo !== 'ALL' && String(item.modelo) !== filters.modelo) return false;
+                if (filters.ano !== 'ALL' && String(item.ano) !== filters.ano) return false;
+                if (filters.estado !== 'ALL' && String(item.estado) !== filters.estado) return false;
+                if (filters.cidade !== 'ALL' && String(item.cidade) !== filters.cidade) return false;
+                if (filters.pagamento !== 'ALL' && String(item.pagamento) !== filters.pagamento) return false;
+                if (filters.vendedor !== 'ALL' && String(item.vendedor) !== filters.vendedor) return false;
+                if (filters.status !== 'ALL' && String(item.status) !== filters.status) return false;
+                return true;
+            });
+        }
+
+        // Helper para encontrar o item mais frequente em uma lista
+        function getTopModel(items) {
+            const counts = {};
+            items.forEach(i => {
+                counts[i.modelo] = (counts[i.modelo] || 0) + 1;
+            });
+            const sorted = Object.entries(counts).sort((a, b) => b[1] - a[1]);
+            if (sorted.length === 0) return { modelo: '-', count: 0, share: 0 };
+            return {
+                modelo: sorted[0][0],
+                count: sorted[0][1],
+                share: ((sorted[0][1] / items.length) * 100).toFixed(1)
+            };
+        }
+
+        // =========================================================================
+        // 6. ATUALIZAÇÃO COMPLETA DO DASHBOARD
+        // =========================================================================
+        function updateDashboard() {
+            const data = getFilteredData();
+
+            // 1. KPIs Principais
+            const totalReceita = data.reduce((acc, d) => acc + d.valor, 0);
+            const totalUnidades = data.length;
+            const ticketMedio = totalUnidades > 0 ? totalReceita / totalUnidades : 0;
+
+            document.getElementById('kpiReceita').textContent = formatCompactBRL(totalReceita);
+            document.getElementById('kpiReceitaSub').textContent = formatBRL(totalReceita);
+            document.getElementById('kpiUnidades').textContent = totalUnidades.toLocaleString('pt-BR');
+            document.getElementById('kpiUnidadesSub').textContent = `De ${rawSalesData.length} registros totais`;
+            document.getElementById('kpiTicketMedio').textContent = formatBRL(ticketMedio);
+
+            // Agrupamento por Estado
+            const byEstado = {};
+            data.forEach(d => {
+                if (!byEstado[d.estado]) {
+                    byEstado[d.estado] = { uf: d.estado, count: 0, revenue: 0, items: [] };
+                }
+                byEstado[d.estado].count++;
+                byEstado[d.estado].revenue += d.valor;
+                byEstado[d.estado].items.push(d);
+            });
+
+            const estadoList = Object.values(byEstado).map(e => ({
+                ...e,
+                avgPrice: e.count > 0 ? e.revenue / e.count : 0,
+                topModel: getTopModel(e.items)
+            })).sort((a, b) => b.count - a.count);
+
+            // KPI Estado Líder
+            if (estadoList.length > 0) {
+                const topUF = estadoList[0];
+                document.getElementById('kpiEstadoLider').textContent = `${topUF.uf} (${UF_NAMES[topUF.uf] || topUF.uf})`;
+                document.getElementById('kpiEstadoLiderSub').textContent = `${topUF.count} carros (${((topUF.count / totalUnidades) * 100).toFixed(1)}% do volume)`;
+            } else {
+                document.getElementById('kpiEstadoLider').textContent = '-';
+                document.getElementById('kpiEstadoLiderSub').textContent = 'Sem dados';
+            }
+
+            // KPI Modelo Mais Vendido
+            const topOverallModel = getTopModel(data);
+            document.getElementById('kpiModeloLider').textContent = topOverallModel.modelo;
+            document.getElementById('kpiModeloLiderSub').textContent = `${topOverallModel.count} unid. (${topOverallModel.share}% do share)`;
+
+            // Agrupamento por Cidade
+            const byCidade = {};
+            data.forEach(d => {
+                const key = `${d.cidade}__${d.estado}`;
+                if (!byCidade[key]) {
+                    byCidade[key] = { cidade: d.cidade, uf: d.estado, count: 0, revenue: 0, items: [] };
+                }
+                byCidade[key].count++;
+                byCidade[key].revenue += d.valor;
+                byCidade[key].items.push(d);
+            });
+
+            const cidadeList = Object.values(byCidade).map(c => ({
+                ...c,
+                avgPrice: c.count > 0 ? c.revenue / c.count : 0,
+                topModel: getTopModel(c.items)
+            })).sort((a, b) => b.count - a.count);
+
+            // 2. Renderizar Respostas Diretas às 3 Perguntas
+            renderExecutiveInsights(estadoList, cidadeList, totalUnidades);
+
+            // 3. Renderizar Tabelas de Best-Sellers (Estado e Cidade)
+            renderBestSellerTables(estadoList, cidadeList);
+
+            // 4. Renderizar Gráficos
+            renderCharts(data, estadoList);
+
+            // 5. Renderizar Tabela Analítica de Pedidos
+            renderOrdersTable(data);
+        }
+
+        function renderExecutiveInsights(estadoList, cidadeList, totalUnidades) {
+            const elVol = document.getElementById('insightEstadosVolume');
+            const elPreco = document.getElementById('insightEstadosPrecoMedio');
+            const elLocal = document.getElementById('insightCarroMaisVendidoLocal');
+
+            if (estadoList.length === 0) {
+                elVol.innerHTML = `<p class="text-porsche-grayText text-xs">Nenhum dado disponível para os filtros selecionados.</p>`;
+                elPreco.innerHTML = `<p class="text-porsche-grayText text-xs">Nenhum dado disponível para os filtros selecionados.</p>`;
+                elLocal.innerHTML = `<p class="text-porsche-grayText text-xs">Nenhum dado disponível para os filtros selecionados.</p>`;
+                return;
+            }
+
+            // Pergunta 1: Top 3 Estados em Volume
+            const top3Vol = estadoList.slice(0, 3);
+            elVol.innerHTML = top3Vol.map((e, idx) => `
+                <div class="flex items-center justify-between py-1 border-b border-porsche-grayBorder/60 last:border-none">
+                    <span class="font-medium text-porsche-black">
+                        <strong class="text-porsche-red mr-1">#${idx + 1}</strong> ${UF_NAMES[e.uf] || e.uf} (${e.uf})
+                    </span>
+                    <span class="font-bold text-porsche-black">${e.count} carros <span class="text-xs font-normal text-porsche-grayText">(${((e.count / totalUnidades) * 100).toFixed(0)}%)</span></span>
+                </div>
+            `).join('');
+
+            // Pergunta 2: Top 3 Estados por Preço Médio
+            const sortedByAvg = [...estadoList].sort((a, b) => b.avgPrice - a.avgPrice).slice(0, 3);
+            elPreco.innerHTML = sortedByAvg.map((e, idx) => `
+                <div class="flex items-center justify-between py-1 border-b border-porsche-grayBorder/60 last:border-none">
+                    <span class="font-medium text-porsche-black">
+                        <strong class="text-porsche-black mr-1">${e.uf}</strong> (${e.count} unid.)
+                    </span>
+                    <span class="font-bold text-porsche-black">${formatBRL(e.avgPrice)}</span>
+                </div>
+            `).join('');
+
+            // Pergunta 3: Carro mais vendido no Estado Líder e na Cidade Líder
+            const topUF = estadoList[0];
+            const topCity = cidadeList[0];
+            elLocal.innerHTML = `
+                <div class="py-1 border-b border-porsche-grayBorder/60">
+                    <span class="text-[11px] uppercase tracking-wider text-porsche-grayText block">Estado Líder (${topUF.uf})</span>
+                    <div class="flex items-center justify-between mt-0.5">
+                        <span class="font-bold text-porsche-black">${topUF.topModel.modelo}</span>
+                        <span class="text-xs font-semibold px-2 py-0.5 bg-porsche-black text-white rounded">${topUF.topModel.count} unid. (${topUF.topModel.share}%)</span>
+                    </div>
+                </div>
+                <div class="py-1">
+                    <span class="text-[11px] uppercase tracking-wider text-porsche-grayText block">Cidade Líder (${topCity.cidade} - ${topCity.uf})</span>
+                    <div class="flex items-center justify-between mt-0.5">
+                        <span class="font-bold text-porsche-black">${topCity.topModel.modelo}</span>
+                        <span class="text-xs font-semibold px-2 py-0.5 bg-porsche-red text-white rounded">${topCity.topModel.count} unid. (${topCity.topModel.share}%)</span>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderBestSellerTables(estadoList, cidadeList) {
+            const tbodyEstado = document.getElementById('tbodyBestSellerEstado');
+            const tbodyCidade = document.getElementById('tbodyBestSellerCidade');
+
+            if (estadoList.length === 0) {
+                tbodyEstado.innerHTML = `<tr><td colspan="7" class="py-6 text-center text-porsche-grayText text-xs">Sem registros para exibir.</td></tr>`;
+                tbodyCidade.innerHTML = `<tr><td colspan="7" class="py-6 text-center text-porsche-grayText text-xs">Sem registros para exibir.</td></tr>`;
+                return;
+            }
+
+            tbodyEstado.innerHTML = estadoList.map(e => `
+                <tr class="hover:bg-porsche-grayLight/60 transition-colors">
+                    <td class="py-3 px-4 font-bold text-porsche-black">
+                        <span class="inline-block w-7 text-center py-0.5 mr-2 rounded bg-porsche-black text-white text-xs font-bold">${e.uf}</span>
+                        ${UF_NAMES[e.uf] || e.uf}
+                    </td>
+                    <td class="py-3 px-4 font-semibold text-porsche-black">${e.count}</td>
+                    <td class="py-3 px-4">
+                        <span class="inline-flex items-center gap-1.5 font-bold text-porsche-red">
+                            <i data-lucide="trophy" class="w-3.5 h-3.5"></i>
+                            ${e.topModel.modelo}
+                        </span>
+                    </td>
+                    <td class="py-3 px-4 font-medium">${e.topModel.count} unid.</td>
+                    <td class="py-3 px-4">
+                        <div class="flex items-center gap-2">
+                            <div class="w-16 bg-porsche-grayBorder rounded-full h-1.5 overflow-hidden">
+                                <div class="bg-porsche-black h-full" style="width: ${e.topModel.share}%"></div>
+                            </div>
+                            <span class="text-xs font-semibold text-porsche-grayText">${e.topModel.share}%</span>
+                        </div>
+                    </td>
+                    <td class="py-3 px-4 text-right font-bold text-porsche-black">${formatBRL(e.avgPrice)}</td>
+                    <td class="py-3 px-4 text-right font-medium text-porsche-grayText">${formatBRL(e.revenue)}</td>
+                </tr>
+            `).join('');
+
+            tbodyCidade.innerHTML = cidadeList.map(c => `
+                <tr class="hover:bg-porsche-grayLight/60 transition-colors">
+                    <td class="py-3 px-4 font-bold text-porsche-black">${c.cidade}</td>
+                    <td class="py-3 px-4">
+                        <span class="px-2 py-0.5 rounded bg-porsche-grayLight border border-porsche-grayBorder text-xs font-bold text-porsche-black">${c.uf}</span>
+                    </td>
+                    <td class="py-3 px-4 font-semibold text-porsche-black">${c.count}</td>
+                    <td class="py-3 px-4">
+                        <span class="inline-flex items-center gap-1.5 font-bold text-porsche-red">
+                            <i data-lucide="award" class="w-3.5 h-3.5"></i>
+                            ${c.topModel.modelo}
+                        </span>
+                    </td>
+                    <td class="py-3 px-4 font-medium">${c.topModel.count} unid.</td>
+                    <td class="py-3 px-4">
+                        <div class="flex items-center gap-2">
+                            <div class="w-16 bg-porsche-grayBorder rounded-full h-1.5 overflow-hidden">
+                                <div class="bg-porsche-red h-full" style="width: ${c.topModel.share}%"></div>
+                            </div>
+                            <span class="text-xs font-semibold text-porsche-grayText">${c.topModel.share}%</span>
+                        </div>
+                    </td>
+                    <td class="py-3 px-4 text-right font-bold text-porsche-black">${formatBRL(c.avgPrice)}</td>
+                </tr>
+            `).join('');
+
+            lucide.createIcons();
+        }
+
+        // Alternância de Abas Estado vs Cidade
+        document.getElementById('tabPorEstado').addEventListener('click', function() {
+            this.className = "px-3 sm:px-4 py-2 sm:py-1.5 rounded-md text-xs font-bold uppercase tracking-wider bg-porsche-black text-white transition-all text-center";
+            document.getElementById('tabPorCidade').className = "px-3 sm:px-4 py-2 sm:py-1.5 rounded-md text-xs font-bold uppercase tracking-wider text-porsche-grayText hover:text-porsche-black transition-all text-center";
+            document.getElementById('viewBestSellerEstado').classList.remove('hidden');
+            document.getElementById('viewBestSellerCidade').classList.add('hidden');
+        });
+
+        document.getElementById('tabPorCidade').addEventListener('click', function() {
+            this.className = "px-3 sm:px-4 py-2 sm:py-1.5 rounded-md text-xs font-bold uppercase tracking-wider bg-porsche-black text-white transition-all text-center";
+            document.getElementById('tabPorEstado').className = "px-3 sm:px-4 py-2 sm:py-1.5 rounded-md text-xs font-bold uppercase tracking-wider text-porsche-grayText hover:text-porsche-black transition-all text-center";
+            document.getElementById('viewBestSellerCidade').classList.remove('hidden');
+            document.getElementById('viewBestSellerEstado').classList.add('hidden');
+        });
+
+        // Acordeão de Filtros para Smartphones
+        document.getElementById('toggleFiltersMobileBtn').addEventListener('click', function() {
+            if (window.innerWidth >= 768) return;
+            const grid = document.getElementById('filtersGridContainer');
+            const chevron = document.getElementById('toggleFiltersChevron');
+            grid.classList.toggle('hidden');
+            grid.classList.toggle('grid');
+            chevron.classList.toggle('rotate-180');
+        });
+
+        // =========================================================================
+        // 7. GRÁFICOS INTERATIVOS (CHART.JS COM PALETA OFICIAL PORSCHE)
+        // =========================================================================
+        Chart.defaults.font.family = "'Inter', sans-serif";
+        Chart.defaults.color = '#626669';
+
+        function destroyChart(id) {
+            if (charts[id]) {
+                charts[id].destroy();
+            }
+        }
+
+        function renderCharts(data, estadoList) {
+            // Paleta Porsche: Preto, Vermelho Guards Red, Cinza Chumbo, Prata GT, Grafite
+            const porschePalette = [
+                '#0E0E12', '#D5001C', '#4A4D50', '#8E9296', '#2B2D30',
+                '#A80016', '#6C7075', '#B8BCC0', '#1E2024', '#E03C50'
+            ];
+
+            // 1. Gráfico Volume de Vendas por Estado
+            destroyChart('chartVolumeEstado');
+            const ctxVolEstado = document.getElementById('chartVolumeEstado').getContext('2d');
+            charts['chartVolumeEstado'] = new Chart(ctxVolEstado, {
+                type: 'bar',
+                data: {
+                    labels: estadoList.map(e => e.uf),
+                    datasets: [{
+                        label: 'Carros Vendidos',
+                        data: estadoList.map(e => e.count),
+                        backgroundColor: estadoList.map((_, i) => i === 0 ? '#D5001C' : '#0E0E12'),
+                        borderRadius: 4,
+                        barPercentage: 0.65
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            backgroundColor: '#0E0E12',
+                            callbacks: {
+                                title: (items) => {
+                                    const uf = items[0].label;
+                                    return `${UF_NAMES[uf] || uf} (${uf})`;
+                                },
+                                label: (ctx) => ` Volume: ${ctx.raw} veículos`
+                            }
+                        }
+                    },
+                    scales: {
+                        y: { beginAtZero: true, ticks: { precision: 0 }, grid: { color: '#E3E4E6' } },
+                        x: { grid: { display: false }, ticks: { font: { weight: 'bold' }, color: '#0E0E12' } }
+                    }
+                }
+            });
+
+            // 2. Gráfico Preço Médio por Estado
+            destroyChart('chartPrecoMedioEstado');
+            const estadosByAvg = [...estadoList].sort((a, b) => b.avgPrice - a.avgPrice);
+            const ctxPrecoEstado = document.getElementById('chartPrecoMedioEstado').getContext('2d');
+            charts['chartPrecoMedioEstado'] = new Chart(ctxPrecoEstado, {
+                type: 'bar',
+                data: {
+                    labels: estadosByAvg.map(e => e.uf),
+                    datasets: [{
+                        label: 'Preço Médio (R$)',
+                        data: estadosByAvg.map(e => Math.round(e.avgPrice)),
+                        backgroundColor: estadosByAvg.map((_, i) => i === 0 ? '#D5001C' : '#2B2D30'),
+                        borderRadius: 4,
+                        barPercentage: 0.65
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            backgroundColor: '#0E0E12',
+                            callbacks: {
+                                title: (items) => {
+                                    const uf = items[0].label;
+                                    return `${UF_NAMES[uf] || uf} (${uf})`;
+                                },
+                                label: (ctx) => ` Preço Médio: ${formatBRL(ctx.raw)}`
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            grid: { color: '#E3E4E6' },
+                            ticks: {
+                                callback: (v) => 'R$ ' + (v / 1000).toFixed(0) + 'k'
+                            }
+                        },
+                        x: { grid: { display: false }, ticks: { font: { weight: 'bold' }, color: '#0E0E12' } }
+                    }
+                }
+            });
+
+            // 3. Gráfico Mix de Modelos (Top 8)
+            const modelCounts = {};
+            data.forEach(d => { modelCounts[d.modelo] = (modelCounts[d.modelo] || 0) + 1; });
+            const sortedModels = Object.entries(modelCounts).sort((a, b) => b[1] - a[1]).slice(0, 8);
+
+            destroyChart('chartModelos');
+            charts['chartModelos'] = new Chart(document.getElementById('chartModelos').getContext('2d'), {
+                type: 'bar',
+                data: {
+                    labels: sortedModels.map(m => m[0]),
+                    datasets: [{
+                        label: 'Unidades',
+                        data: sortedModels.map(m => m[1]),
+                        backgroundColor: sortedModels.map((_, i) => i === 0 ? '#D5001C' : '#0E0E12'),
+                        borderRadius: 4
+                    }]
+                },
+                options: {
+                    indexAxis: 'y',
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: { backgroundColor: '#0E0E12' }
+                    },
+                    scales: {
+                        x: { beginAtZero: true, ticks: { precision: 0 }, grid: { color: '#E3E4E6' } },
+                        y: { grid: { display: false }, ticks: { font: { size: 11, weight: '600' }, color: '#0E0E12' } }
+                    }
+                }
+            });
+
+            // 4. Gráfico Meios de Pagamento (Doughnut)
+            const payCounts = {};
+            data.forEach(d => { payCounts[d.pagamento] = (payCounts[d.pagamento] || 0) + 1; });
+            const sortedPay = Object.entries(payCounts).sort((a, b) => b[1] - a[1]);
+
+            destroyChart('chartPagamento');
+            charts['chartPagamento'] = new Chart(document.getElementById('chartPagamento').getContext('2d'), {
+                type: 'doughnut',
+                data: {
+                    labels: sortedPay.map(p => p[0]),
+                    datasets: [{
+                        data: sortedPay.map(p => p[1]),
+                        backgroundColor: porschePalette,
+                        borderWidth: 2,
+                        borderColor: '#FFFFFF'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    cutout: '64%',
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: { boxWidth: 10, padding: 12, font: { size: 11 } }
+                        },
+                        tooltip: { backgroundColor: '#0E0E12' }
+                    }
+                }
+            });
+
+            // 5. Gráfico Status dos Pedidos (Doughnut)
+            const statusCounts = {};
+            data.forEach(d => { statusCounts[d.status] = (statusCounts[d.status] || 0) + 1; });
+            const sortedStatus = Object.entries(statusCounts).sort((a, b) => b[1] - a[1]);
+
+            const statusColorMap = {
+                'Entregue': '#0E0E12',
+                'Faturado': '#4A4D50',
+                'Em Trânsito': '#8E9296',
+                'Em Produção': '#C4C7CA',
+                'Cancelado': '#D5001C'
+            };
+
+            destroyChart('chartStatus');
+            charts['chartStatus'] = new Chart(document.getElementById('chartStatus').getContext('2d'), {
+                type: 'doughnut',
+                data: {
+                    labels: sortedStatus.map(s => s[0]),
+                    datasets: [{
+                        data: sortedStatus.map(s => s[1]),
+                        backgroundColor: sortedStatus.map((s, idx) => statusColorMap[s[0]] || porschePalette[idx % porschePalette.length]),
+                        borderWidth: 2,
+                        borderColor: '#FFFFFF'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    cutout: '64%',
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: { boxWidth: 10, padding: 12, font: { size: 11 } }
+                        },
+                        tooltip: { backgroundColor: '#0E0E12' }
+                    }
+                }
+            });
+
+            // 6. Gráfico Receita por Vendedor
+            const sellerRev = {};
+            data.forEach(d => { sellerRev[d.vendedor] = (sellerRev[d.vendedor] || 0) + d.valor; });
+            const sortedSellers = Object.entries(sellerRev).sort((a, b) => b[1] - a[1]);
+
+            destroyChart('chartVendedores');
+            charts['chartVendedores'] = new Chart(document.getElementById('chartVendedores').getContext('2d'), {
+                type: 'bar',
+                data: {
+                    labels: sortedSellers.map(s => s[0]),
+                    datasets: [{
+                        label: 'Receita Gerada (R$)',
+                        data: sortedSellers.map(s => s[1]),
+                        backgroundColor: sortedSellers.map((_, i) => i === 0 ? '#D5001C' : '#0E0E12'),
+                        borderRadius: 4
+                    }]
+                },
+                options: {
+                    indexAxis: 'y',
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            backgroundColor: '#0E0E12',
+                            callbacks: { label: (ctx) => ` Receita: ${formatBRL(ctx.raw)}` }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            beginAtZero: true,
+                            grid: { color: '#E3E4E6' },
+                            ticks: { callback: (v) => 'R$ ' + (v / 1e6).toFixed(1) + 'M' }
+                        },
+                        y: { grid: { display: false }, ticks: { font: { size: 11, weight: '600' }, color: '#0E0E12' } }
+                    }
+                }
+            });
+
+            // 7. Gráfico Volume por Ano de Fabricação
+            const yearGroups = {};
+            data.forEach(d => {
+                if (!yearGroups[d.ano]) yearGroups[d.ano] = { count: 0, rev: 0 };
+                yearGroups[d.ano].count++;
+                yearGroups[d.ano].rev += d.valor;
+            });
+            const sortedYears = Object.keys(yearGroups).sort((a, b) => a - b);
+
+            destroyChart('chartAnoFabricacao');
+            charts['chartAnoFabricacao'] = new Chart(document.getElementById('chartAnoFabricacao').getContext('2d'), {
+                type: 'bar',
+                data: {
+                    labels: sortedYears,
+                    datasets: [
+                        {
+                            label: 'Unidades Vendidas',
+                            data: sortedYears.map(y => yearGroups[y].count),
+                            backgroundColor: '#0E0E12',
+                            borderRadius: 4,
+                            yAxisID: 'y'
+                        },
+                        {
+                            label: 'Ticket Médio (R$)',
+                            data: sortedYears.map(y => Math.round(yearGroups[y].rev / yearGroups[y].count)),
+                            type: 'line',
+                            borderColor: '#D5001C',
+                            backgroundColor: '#D5001C',
+                            borderWidth: 2.5,
+                            pointRadius: 4,
+                            yAxisID: 'y1'
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'top', labels: { boxWidth: 12, font: { size: 11 } } },
+                        tooltip: {
+                            backgroundColor: '#0E0E12',
+                            callbacks: {
+                                label: (ctx) => ctx.datasetIndex === 0
+                                    ? ` Unidades: ${ctx.raw}`
+                                    : ` Ticket Médio: ${formatBRL(ctx.raw)}`
+                            }
+                        }
+                    },
+                    scales: {
+                        y: { beginAtZero: true, position: 'left', ticks: { precision: 0 }, grid: { color: '#E3E4E6' } },
+                        y1: {
+                            beginAtZero: true,
+                            position: 'right',
+                            grid: { drawOnChartArea: false },
+                            ticks: { callback: (v) => 'R$ ' + (v / 1000).toFixed(0) + 'k' }
+                        },
+                        x: { grid: { display: false }, ticks: { font: { weight: 'bold' }, color: '#0E0E12' } }
+                    }
+                }
+            });
+        }
+
+        // =========================================================================
+        // 8. TABELA ANALÍTICA DE PEDIDOS
+        // =========================================================================
+        function renderOrdersTable(data) {
+            const searchTerm = document.getElementById('tableSearchInput').value.toLowerCase().trim();
+            const filtered = searchTerm
+                ? data.filter(d =>
+                    d.id.toLowerCase().includes(searchTerm) ||
+                    d.modelo.toLowerCase().includes(searchTerm) ||
+                    d.cidade.toLowerCase().includes(searchTerm) ||
+                    d.estado.toLowerCase().includes(searchTerm) ||
+                    d.vendedor.toLowerCase().includes(searchTerm) ||
+                    d.pagamento.toLowerCase().includes(searchTerm) ||
+                    d.status.toLowerCase().includes(searchTerm)
+                )
+                : data;
+
+            document.getElementById('tableShowingCount').textContent = filtered.length;
+            const tbody = document.getElementById('tbodyPedidos');
+
+            if (filtered.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="8" class="py-8 text-center text-porsche-grayText">Nenhum pedido encontrado com os critérios atuais.</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = filtered.map(item => {
+                let badgeStyle = 'bg-porsche-grayLight text-porsche-black border-porsche-grayBorder';
+                if (item.status === 'Entregue') badgeStyle = 'bg-emerald-50 text-emerald-800 border-emerald-200';
+                else if (item.status === 'Cancelado') badgeStyle = 'bg-red-50 text-porsche-red border-red-200';
+                else if (item.status === 'Faturado') badgeStyle = 'bg-porsche-black text-white border-porsche-black';
+
+                return `
+                    <tr class="hover:bg-porsche-grayLight/70 transition-colors">
+                        <td class="py-3 px-3 font-mono font-semibold text-porsche-grayText">${item.id}</td>
+                        <td class="py-3 px-3 font-bold text-porsche-black">${item.modelo}</td>
+                        <td class="py-3 px-3 font-medium">${item.ano}</td>
+                        <td class="py-3 px-3">${item.cidade} <span class="font-bold text-porsche-black">(${item.estado})</span></td>
+                        <td class="py-3 px-3 font-medium text-porsche-dark">${item.vendedor}</td>
+                        <td class="py-3 px-3 text-porsche-grayText">${item.pagamento}</td>
+                        <td class="py-3 px-3">
+                            <span class="inline-block px-2 py-0.5 rounded border text-[11px] font-semibold ${badgeStyle}">
+                                ${item.status}
+                            </span>
+                        </td>
+                        <td class="py-3 px-3 text-right font-bold text-porsche-black">${formatBRL(item.valor)}</td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        // =========================================================================
+        // 9. INICIALIZAÇÃO
+        // =========================================================================
+        window.addEventListener('DOMContentLoaded', () => {
+            lucide.createIcons();
+            populateFilters();
+            updateDashboard();
+        });
+    </script>
+</body>
+</html>
